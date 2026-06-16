@@ -42,7 +42,7 @@
                 <div class="sidebar-brand-icon rotate-n-15">
                     <i class="fa-solid fa-cookie-bite"></i>
                 </div>
-                <div class="sidebar-brand-text mx-3">Donat Gacor : ><sup></sup></div>
+                <div class="sidebar-brand-text mx-3">Toko Donat<sup></sup></div>
             </a>
 
             <!-- Divider -->
@@ -79,6 +79,14 @@
                 </a>
             </li>
 
+            <!-- cUSTOMER SERPIS -->
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('customer-service.index') }}">
+                    <i class="fa-solid fa-message"></i>
+                    <span>Message</span>
+                </a>
+            </li>
+
             <!-- Heading -->
             <div class="sidebar-heading">
                 {{ __('Shop') }}
@@ -99,6 +107,15 @@
                     <span>Donat</span>
                 </a>
             </li>
+
+            <!-- Transaksi -->
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('transactions.index') }}">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Transaksi</span>
+                </a>
+            </li>
+
 
             <!-- Divider -->
             <hr class="sidebar-divider d-none d-md-block">
@@ -176,8 +193,9 @@
 
                         <!-- Nav Item - Messages -->
                         <li class="nav-item dropdown no-arrow mx-1">
-                            <a class="nav-link dropdown-toggle" href="#" id="messagesDropdown" role="button"
-                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <a class="nav-link dropdown-toggle" href="{{ route('customer-service.index') }}"
+                                id="messagesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true"
+                                aria-expanded="false">
                                 <i class="fas fa-envelope fa-fw"></i>
                                 <span class="badge badge-danger badge-counter">7</span>
                             </a>
@@ -195,11 +213,11 @@
 
                                 @if(Auth::user()->photo)
                                     <img class="img-profile rounded-circle ml-2"
-                                         src="{{ asset('storage/' . Auth::user()->photo) }}" alt="User Photo" width="36"
-                                         height="36" style="object-fit: cover;">
+                                        src="{{ asset('storage/' . Auth::user()->photo) }}" alt="User Photo" width="36"
+                                        height="36" style="object-fit: cover;">
                                 @else
                                     <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center ml-2"
-                                         style="width: 36px; height: 36px; font-weight: bold;">
+                                        style="width: 36px; height: 36px; font-weight: bold;">
                                         {{ strtoupper(Auth::user()->name[0]) }}
                                     </div>
                                 @endif
@@ -263,7 +281,7 @@
             <footer class="sticky-footer bg-white mt-auto">
                 <div class="container my-auto">
                     <div class="copyright text-center my-auto">
-                        <span>@2040 SARI JADI PRESIDEN</span>
+                        <span>@2030 SARI KETEMU HAECHAN</span>
                     </div>
                 </div>
             </footer>
@@ -294,7 +312,7 @@
                 <div class="modal-footer">
                     <button class="btn btn-link" type="button" data-dismiss="modal">{{ __('Cancel') }}</button>
                     <a class="btn btn-danger" href="{{ route('logout') }}"
-                       onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a>
+                        onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                         @csrf
                     </form>

@@ -9,10 +9,8 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\UserAuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-
-
-
-Route::post('/midtrans/notification', [MidtransController::class, 'notification']);
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\CustomerServiceController;
 
 
 Route::get('/', function () {
@@ -31,11 +29,6 @@ Route::get('/about', function () {
 Route::middleware('auth')->group(function () {
     Route::resource('user', UserController::class);
 });
-
-Route::post('/midtrans/create-transaction', [MidtransController::class, 'createTransaction']);
-Route::post('/midtrans/notification', [MidtransController::class, 'handleNotification']);
-Route::get('/transactions', [MidtransController::class, 'getTransactions']);
-
 
 
 // ROUTE HALAMAN KATEGORI DAN YAP DONAT AJAH
@@ -66,6 +59,22 @@ Route::get('/donat/{donat}/edit', [DonatController::class, 'edit'])->name('donat
 Route::put('/donat/{donat}', [DonatController::class, 'update'])->name('donat.update');
 Route::delete('/donat/{donat}', [DonatController::class, 'destroy'])->name('donat.destroy');
 
+//ROUTE BUAT TRANSAKSI YA ADEK ADEK KU
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/create', [TransactionController::class, 'create'])->name('transactions.create');
+    Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
+    Route::get('/transactions/{id}/edit', [TransactionController::class, 'edit'])->name('transactions.edit');
+    Route::put('/transactions/{id}', [TransactionController::class, 'update'])->name('transactions.update');
+    Route::delete('/transactions/{id}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
+
+
+//ROUTE BUAT CUSTOMER SERPIS  YA BROOO
+Route::prefix('admin')->group(function () {
+    Route::get('customer-service', [CustomerServiceController::class, 'index'])->name('customer-service.index');
+    Route::get('customer-service/create', [CustomerServiceController::class, 'create'])->name('customer-service.create');
+    Route::post('customer-service', [CustomerServiceController::class, 'store'])->name('customer-service.store');
+    Route::delete('customer-service/{id}', [CustomerServiceController::class, 'destroy'])->name('customer-service.destroy');
+});
 
 
 Route::get('/img/{path}', function (Request $request, $path) {
@@ -86,9 +95,8 @@ Route::get('/img/{path}', function (Request $request, $path) {
         ->header('Access-Control-Allow-Origin', $origin)
         ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
         ->header('Access-Control-Allow-Headers', '*')
-        ->header('Cache-Control', 'public, max-age=86400'); // cache 1 hari
+        ->header('Cache-Control', 'public, max-age=86400');
 })->where('path', '.*')->name('img');
-
 
 Route::options(
     '/img/{any}',
@@ -98,4 +106,3 @@ Route::options(
         ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
         ->header('Access-Control-Allow-Headers', '*')
 )->where('any', '.*');
-

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\User;
 use App\Models\Category;  
 use App\Models\Donat;     
+use App\Models\Transaction;     
 
 class HomeController extends Controller
 {
@@ -26,19 +27,18 @@ class HomeController extends Controller
      */
     public function index()
     {
-        // Hitung total data masing-masing
         $users = User::count();
         $categories = Category::count();
         $donats = Donat::count();
+        $transactions = Transaction::count();
 
-        // Simpan dalam array widget
         $widget = [
             'users' => $users,
             'categories' => $categories,
             'donats' => $donats,
+            'transactions' => $transactions,
         ];
 
-        // Kirim ke view home.blade.php
         return view('home', compact('widget'));
     }
 }

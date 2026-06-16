@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
@@ -21,13 +22,16 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nama' => 'required|string|max:255',
+            'nama' => 'required|string|max:255|unique:categories,nama',
             'deskripsi' => 'nullable|string',
+        ], [
+            'nama.unique' => 'Kategori sudah ada'
         ]);
 
         Category::create($request->only(['nama','deskripsi']));
 
-        return redirect()->route('category.index')->with('success', 'Kategori berhasil ditambahkan!');
+        return redirect()->route('category.index')
+            ->with('success', 'Kategori berhasil ditambahkan!');
     }
 
     public function edit($id)
@@ -41,13 +45,21 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
 
         $request->validate([
-            'nama' => 'required|string|max:255',
+            'nama' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('categories', 'nama')->ignore($category->id),
+            ],
             'deskripsi' => 'nullable|string',
+        ], [
+            'nama.unique' => 'Kategori sudah ada'
         ]);
 
         $category->update($request->only(['nama', 'deskripsi']));
 
-        return redirect()->route('category.index')->with('success', 'Kategori berhasil diperbarui!');
+        return redirect()->route('category.index')
+            ->with('success', 'Kategori berhasil diperbarui!');
     }
 
     public function destroy($id)
@@ -55,6 +67,7 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
         $category->delete();
 
-        return redirect()->route('category.index')->with('success', 'Kategori berhasil dihapus!');
+        return redirect()->route('category.index')
+            ->with('success', 'Kategori berhasil dihapus!');
     }
 }

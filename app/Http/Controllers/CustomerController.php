@@ -105,9 +105,8 @@ class CustomerController extends Controller
 
     public function updateProfile(Request $request)
     {
-        // user yang login via Sanctum
         /** @var \App\Models\Customer $customer */
-        $customer = $request->user(); // auth('sanctum')->user()
+        $customer = $request->user();
 
         if (!$customer) {
             return response()->json([
@@ -124,18 +123,15 @@ class CustomerController extends Controller
             'phone' => 'nullable|string|max:15',
         ]);
 
-        // update field basic
         $customer->first_name = $validatedData['first_name'];
         $customer->last_name = $validatedData['last_name'];
         $customer->email = $validatedData['email'];
         $customer->phone = $validatedData['phone'] ?? $customer->phone;
 
-        // password (opsional)
         if (!empty($validatedData['password'])) {
             $customer->password = Hash::make($validatedData['password']);
         }
 
-        // foto (opsional)
         if ($request->hasFile('photo')) {
             // hapus foto lama kalau ada
             if ($customer->photo && Storage::disk('public')->exists($customer->photo)) {
@@ -161,6 +157,39 @@ class CustomerController extends Controller
             ],
         ]);
     }
+
+    public function registerUser(Request $request)
+    {
+        $validatedData = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'required|email|unique:customers,email',
+            'password' => 'required|string|min:6|confirmed',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
+            'phone' => 'nullable|string|max:15',
+        ]);
+
+        $validatedData['password'] = Hash::make($validatedData['password']);
+
+        if ($request->hasFile('photo')) {
+            $validatedData['photo'] = $request->file('photo')->store('customers', 'public');
+        }
+
+        $customer = Customer::create($validatedData);
+
+        return response()->json([
+            'message' => 'Customer successfully created',
+            'customer' => [
+                'id' => $customer->id,
+                'first_name' => $customer->first_name,
+                'last_name' => $customer->last_name,
+                'email' => $customer->email,
+                'phone' => $customer->phone,
+                'photo' => $customer->photo ? asset('storage/' . $customer->photo) : null,
+            ],
+        ], 201);
+    }
+
 
 
 }

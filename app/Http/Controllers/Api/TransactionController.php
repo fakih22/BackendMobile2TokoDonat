@@ -7,12 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-
 use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Notification;
 use App\Models\Transaction;
-use App\Models\TransactionItem;   // <— penting
+use App\Models\TransactionItem;
 use App\Models\Donat;
 
 class TransactionController extends Controller
@@ -27,7 +26,7 @@ class TransactionController extends Controller
 
     public function store(Request $request)
     {
-        $customer = $request->user(); // Sanctum
+        $customer = $request->user();
 
         $data = $request->validate([
             'items' => 'required|array|min:1',
@@ -38,7 +37,6 @@ class TransactionController extends Controller
             'alamat' => 'required|string',
         ]);
 
-        // Ambil data donat yang dibutuhkan
         $donatIds = collect($data['items'])->pluck('donat_id')->unique()->values();
         $donats = Donat::whereIn('id', $donatIds)->get()->keyBy('id');
 
@@ -59,21 +57,20 @@ class TransactionController extends Controller
             }
         }
 
-        // Susun item_details (untuk Midtrans) & hitung total
         $itemDetails = [];
-        $totalDecimal = '0.00'; // pakai bcmath string
+        $totalDecimal = '0.00';
 
         foreach ($data['items'] as $it) {
             $d = $donats[$it['donat_id']];
             $qty = (int) $it['qty'];
 
-            $hargaStr = (string) $d->harga;             // decimal(15,2) as string
+            $hargaStr = (string) $d->harga;
             $subTotalStr = bcmul($hargaStr, (string) $qty, 2);
             $totalDecimal = bcadd($totalDecimal, $subTotalStr, 2);
 
             $itemDetails[] = [
                 'id' => (string) $d->id,
-                'price' => (int) round((float) $d->harga),  // Midtrans harus INT
+                'price' => (int) round((float) $d->harga),
                 'quantity' => $qty,
                 'name' => $d->nama,
             ];
@@ -84,14 +81,13 @@ class TransactionController extends Controller
 
         DB::beginTransaction();
         try {
-            // referensi donat_id ambil dari item pertama (hanya agar kolom tidak null)
             $firstDonatId = (int) ($data['items'][0]['donat_id'] ?? null);
 
             $trx = Transaction::create([
                 'customer_id' => $customer?->id,
-                'donat_id' => $firstDonatId, // tidak dipakai untuk stok
+                'donat_id' => $firstDonatId,
                 'qty' => array_sum(array_map(fn($i) => (int) $i['qty'], $data['items'])),
-                'total_harga' => $totalDecimal,           // simpan tetap desimal
+                'total_harga' => $totalDecimal,
                 'status' => 'pending',
                 'kode_transaksi' => $kode,
                 'snap_token' => null,
@@ -100,7 +96,6 @@ class TransactionController extends Controller
                 'alamat' => $data['alamat'],
             ]);
 
-            // Simpan baris per item ke transaction_items
             foreach ($data['items'] as $it) {
                 $d = $donats[$it['donat_id']];
                 $qty = (int) $it['qty'];
@@ -112,8 +107,8 @@ class TransactionController extends Controller
                     'transaction_id' => $trx->id,
                     'donat_id' => $d->id,
                     'qty' => $qty,
-                    'price' => $priceStr,    // boleh string utk decimal
-                    'subtotal' => $subtotalStr, // boleh string utk decimal
+                    'price' => $priceStr,
+                    'subtotal' => $subtotalStr,
                 ]);
             }
 
@@ -140,7 +135,7 @@ class TransactionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Transaksi berhasil dibuat',
-                'transaction' => $trx->load(['items.donat']), // kirim juga detail item
+                'transaction' => $trx->load(['items.donat']),
                 'snap_token' => $snapToken,
                 'snap_url' => "https://app.sandbox.midtrans.com/snap/v2/vtweb/{$snapToken}",
             ], 201);
@@ -161,12 +156,11 @@ class TransactionController extends Controller
 
     public function notification(Request $request)
     {
-        // Midtrans SDK parse body & verifikasi signature otomatis
         $notif = new Notification();
 
         $orderId = $notif->order_id;
-        $transactionStatus = $notif->transaction_status; // settlement/capture/pending/deny/expire/cancel
-        $fraudStatus = $notif->fraud_status;       // accept/challenge (CC)
+        $transactionStatus = $notif->transaction_status;
+        $fraudStatus = $notif->fraud_status;
 
         Log::info('[Midtrans] notif', $request->all());
 
@@ -176,11 +170,10 @@ class TransactionController extends Controller
             return response()->json(['message' => 'Transaction not found'], 404);
         }
 
-        // Samakan istilah status dengan yang dipakai FE (success/pending/failed/expired)
         $mapped = match ($transactionStatus) {
-            'capture' => ($fraudStatus === 'challenge') ? 'challenge' : 'success',
-            'settlement' => 'success',
-            'pending' => 'pending',
+            'capture' => ($fraudStatus === 'challenge') ? 'challenge' : 'sedang di proses',
+            'settlement' => 'sedang diproses',
+            'pending' => 'belum dibayar',
             'expire' => 'expired',
             'cancel', 'deny' => 'failed',
             default => $trx->status,
@@ -188,18 +181,16 @@ class TransactionController extends Controller
 
         DB::beginTransaction();
         try {
-            // idempoten: hanya saat pertama kali menjadi success
-            $becameSuccess = ($trx->status !== 'success' && $mapped === 'success');
+            $becameSuccess = ($trx->status !== 'sedang diproses' && $mapped === 'sedang diproses');
 
             $trx->status = $mapped;
             $trx->save();
 
             if ($becameSuccess) {
                 foreach ($trx->items as $line) {
-                    // kunci baris agar aman dari race condition
                     $donat = Donat::lockForUpdate()->find($line->donat_id);
                     if (!$donat) {
-                        Log::warning('[Midtrans] donat hilang saat update stok', [
+                        Log::warning('[Midtrans] donat stok berkurang', [
                             'donat_id' => $line->donat_id,
                             'order_id' => $orderId
                         ]);
@@ -207,7 +198,7 @@ class TransactionController extends Controller
                     }
 
                     $stokAwal = (int) $donat->stok;
-                    $reduceBy = min((int) $line->qty, max(0, $stokAwal)); // cegah minus
+                    $reduceBy = min((int) $line->qty, max(0, $stokAwal));
 
                     if ($reduceBy > 0) {
                         $donat->stok = max(0, $stokAwal - $reduceBy);
@@ -237,9 +228,6 @@ class TransactionController extends Controller
         }
     }
 
-    /**
-     * GET /api/transactions  — list milik customer login
-     */
     public function index(Request $request)
     {
         $customer = $request->user();
@@ -268,9 +256,6 @@ class TransactionController extends Controller
         ]);
     }
 
-    /**
-     * GET /api/transactions/{id}
-     */
     public function show($id)
     {
         $trx = Transaction::with([
